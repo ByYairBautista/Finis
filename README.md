@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Finis · Gestión de gastos (PWA)
 
-## Getting Started
+Cartera digital personal hecha con **Next.js 16**. Funciona **100 % sin conexión**, guarda todo en `localStorage`
+y avisa con una **notificación nativa del sistema** cuando los gastos llegan al **80 %** del presupuesto.
 
-First, run the development server:
+## Interfaz
+
+| Dispositivo | Navegación y distribución |
+| --- | --- |
+| Escritorio (≥ 1024 px) | Barra lateral con acción principal, mini medidor de presupuesto y estado de conexión. Paneles en rejilla de 12 columnas, tabla densa de movimientos con acciones por fila. Atajos: **N** = nuevo movimiento, **/** = buscar. |
+| Tablet (768–1023 px) | Riel de iconos a la izquierda y paneles en dos columnas. Movimientos en lista agrupada por día. |
+| Móvil (< 768 px) | Barra superior compacta y navegación inferior con botón central **+**. El formulario se abre como hoja inferior. Filtros plegables. |
+
+Vistas (navegación por `#/…`, todas disponibles sin conexión): **Resumen**, **Movimientos**, **Estadísticas** y **Ajustes**.
+
+Sistema de diseño: tokens de color en `app/globals.css` (tema claro y oscuro), componentes base en `components/ui/` (Button, Dialog, Field/Input/Select, Segmented, Panel, BudgetStatus, EmptyState).
+
+## Requerimientos cubiertos
+
+| Requerimiento | Dónde |
+| --- | --- |
+| Presupuesto límite configurable (por defecto $2,000.00 MXN) | **Editar límite** en Resumen o **Ajustes → Presupuesto** |
+| Movimientos con concepto, monto, tipo, categoría y fecha; editar, duplicar y eliminar (con «Deshacer») | `components/movement-dialog.tsx`, `components/app-actions.tsx` |
+| Saldo disponible, ingresos, egresos y barra de % consumido | `lib/store.ts` → `totals()`, `components/budget-meter.tsx` |
+| Persistencia en `localStorage` | `lib/persisted.ts`, `lib/store.ts`, `lib/prefs.ts` |
+| Toasts no bloqueantes de 3 s: verde = positivo, ámbar = gasto/aviso, rojo = eliminación/límite superado | `components/toaster.tsx` |
+| Botón explícito para activar alertas (permiso asíncrono; si se niega la app sigue usable) | `components/alerts-toggle.tsx` |
+| Notificación nativa al llegar al umbral (80 % por defecto) y al 100 %, disparada por el Service Worker | `lib/pwa.ts` y `public/sw.js` |
+| Manifiesto, Service Worker con caché offline, indicador En línea / Modo offline, botón de instalación | `app/manifest.ts`, `public/sw.js`, `components/connection-status.tsx`, `components/install-button.tsx` |
+
+**Saldo disponible** = presupuesto + ingresos − egresos. La barra mide egresos ÷ presupuesto.
+
+### Funciones adicionales
+
+- **Búsqueda inteligente**: sin importar acentos (`camion` encuentra «camión») y por monto (`>100`, `<50`, `=15`).
+- **Filtros**: tipo, categoría, periodo (hoy, 7 días, 30 días, este mes, todo) y orden.
+- **Registro rápido**: categorías frecuentes y repetir con un toque los gastos que más se repiten.
+- **Estadísticas**: gasto total, promedio diario, mayor gasto, categoría principal, gasto por día/semana, flujo ingresos vs. egresos y desglose por categoría.
+- **Ritmo de gasto**: cuántos días te alcanza el presupuesto al ritmo de los últimos 7 días.
+- **Personalización**: tema (sistema, claro, oscuro) y umbral de alerta (70, 80 o 90 %).
+- **Datos**: exportar CSV (compatible con Excel), descargar y restaurar respaldo JSON, borrar todo (con confirmación).
+
+## Ejecutar en local
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run build
+npm start          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+> El Service Worker se registra en producción y también en `localhost` (los navegadores tratan `localhost` como contexto seguro).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Desplegar con HTTPS (Vercel)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Sube el proyecto a GitHub (`git push`).
+2. En <https://vercel.com/new> importa el repositorio y pulsa **Deploy** (no requiere configuración extra).
+3. Vercel te da un dominio `https://<proyecto>.vercel.app` con HTTPS activo.
 
-## Learn More
+Alternativa por terminal: `npx vercel --prod` (te pedirá iniciar sesión).
 
-To learn more about Next.js, take a look at the following resources:
+## Guion de la evaluación (en el celular o emulador)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Abre la URL `https://…vercel.app` en Chrome (Android) y pulsa **Instalar** (o menú → *Instalar app*).
+2. Abre la app instalada y pulsa **Activar** en el aviso de alertas (o **Ajustes → Notificaciones**) → *Permitir*.
+3. Activa el **modo avión**. Cierra y vuelve a abrir la app: carga igual y el indicador dice **Modo offline**.
+4. Toca **+**, registra un gasto (ej. *Pasaje del camión*, $500) → aparece el **Toast ámbar** y desaparece a los 3 s.
+5. Registra otro gasto que supere el 80 % (ej. *Libros y copias*, $1,200 → 85 %) → llega la **notificación nativa**
+   «Tu presupuesto está por agotarse». (En **Ajustes → Notificaciones** hay un botón **Enviar prueba**.)
+6. Cierra la app, quita el modo avión, vuelve a abrirla: los datos siguen ahí.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+En iPhone (iOS 16.4+), las notificaciones solo funcionan con la app **agregada a la pantalla de inicio** desde Safari.
 
-## Deploy on Vercel
+## Probar offline en el escritorio (Chrome DevTools)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+DevTools → **Application** → *Service workers* (verifica que esté activo) → pestaña **Network** → *Offline*. Recarga la página.
