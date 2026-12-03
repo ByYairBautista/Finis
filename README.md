@@ -1,7 +1,7 @@
 # Finis · Gestión de gastos (PWA)
 
-Cartera digital personal hecha con **Next.js 16**. Funciona **100 % sin conexión**, guarda todo en `localStorage`
-y avisa con una **notificación nativa del sistema** cuando los gastos llegan al **80 %** del presupuesto.
+Cartera digital personal hecha con **Next.js 16**. Tras la primera visita queda disponible **sin conexión**, guarda todo
+en `localStorage` y avisa con una **notificación nativa del sistema** cuando los gastos llegan al **80 %** del presupuesto.
 
 ## Interfaz
 
@@ -38,7 +38,8 @@ Sistema de diseño: tokens de color en `app/globals.css` (tema claro y oscuro), 
 - **Estadísticas**: gasto total, promedio diario, mayor gasto, categoría principal, gasto por día/semana, flujo ingresos vs. egresos y desglose por categoría.
 - **Ritmo de gasto**: cuántos días te alcanza el presupuesto al ritmo de los últimos 7 días.
 - **Personalización**: tema (sistema, claro, oscuro) y umbral de alerta (70, 80 o 90 %).
-- **Datos**: exportar CSV (compatible con Excel), descargar y restaurar respaldo JSON, borrar todo (con confirmación).
+- **Datos**: exportar CSV (compatible con Excel y protegido contra fórmulas), descargar y restaurar respaldo JSON, borrar todo (con confirmación).
+- **Respaldo validado**: se rechazan archivos demasiado grandes o con movimientos inválidos, y se avisa si se omitieron registros dañados o duplicados.
 
 ## Ejecutar en local
 
@@ -49,6 +50,25 @@ npm start          # http://localhost:3000
 ```
 
 > El Service Worker se registra en producción y también en `localhost` (los navegadores tratan `localhost` como contexto seguro).
+> La primera visita necesita conexión; después la app queda precacheada para abrirse en modo avión.
+
+## Calidad
+
+```bash
+npm run lint       # ESLint
+npm run typecheck  # TypeScript sin emitir
+npm run check      # lint + typecheck
+npm run build      # compilación de producción
+```
+
+No hay una suite de pruebas automatizadas todavía. La validación actual se apoya en ESLint, TypeScript y el build de Next.js.
+
+## Seguridad y datos
+
+- Todo el contenido se guarda en `localStorage`; la app no envía movimientos a ningún servidor.
+- La exportación CSV neutraliza valores que Excel podría interpretar como fórmulas.
+- La restauración de respaldos valida tamaño, formato, duplicados y límites de cantidad antes de reemplazar los datos.
+- Next.js añade cabeceras `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy`.
 
 ## Desplegar con HTTPS (Vercel)
 
