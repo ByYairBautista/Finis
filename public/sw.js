@@ -4,7 +4,7 @@
  * - Recursos estáticos: caché primero.
  * - Recibe mensajes de la página y muestra notificaciones nativas del sistema.
  */
-const VERSION = "finis-v2";
+const VERSION = "finis-v3";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGES_CACHE = `${VERSION}-pages`;
 
@@ -29,16 +29,51 @@ function assetsFromHtml(html) {
   return [...urls];
 }
 
+async function cacheOne(cache, rawUrl, seen, base) {
+  let url;
+  try {
+    url = new URL(rawUrl, base || self.location.origin);
+  } catch {
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
+  if (seen.has(url.href)) return;
+  seen.add(url.href);
+
+  try {
+    const res = await fetch(url.href, { cache: "no-cache" });
+    if (!res.ok) return;
+    await cache.put(url.href, res.clone());
+
+    const type = res.headers.get("content-type") || "";
+    if (!type.includes("text/css") && !/\.css(?:\?|$)/.test(url.pathname)) return;
+
+    const css = await res.text();
+    const re = /url\(\s*(['"]?)([^)'"]+)\1\s*\)/g;
+    let m;
+    while ((m = re.exec(css))) {
+      const ref = m[2].trim();
+      if (!ref || ref.startsWith("data:") || ref.startsWith("#")) continue;
+      await cacheOne(cache, ref, seen, url.href);
+    }
+  } catch {}
+}
+
 async function precache() {
   const pages = await caches.open(PAGES_CACHE);
   const statics = await caches.open(STATIC_CACHE);
-  const res = await fetch("/", { cache: "no-store" });
-  if (res.ok) {
-    await pages.put("/", res.clone());
-    const html = await res.text();
-    await Promise.allSettled(assetsFromHtml(html).map((u) => statics.add(u)));
-  }
-  await Promise.allSettled(CORE_URLS.filter((u) => u !== "/").map((u) => statics.add(u)));
+  const seen = new Set();
+
+  try {
+    const res = await fetch("/", { cache: "no-store" });
+    if (res.ok) {
+      await pages.put("/", res.clone());
+      const html = await res.text();
+      await Promise.allSettled(assetsFromHtml(html).map((u) => cacheOne(statics, u, seen)));
+    }
+  } catch {}
+
+  await Promise.allSettled(CORE_URLS.filter((u) => u !== "/").map((u) => cacheOne(statics, u, seen)));
 }
 
 self.addEventListener("install", (event) => {
@@ -126,13 +161,14 @@ self.addEventListener("message", (event) => {
   const data = event.data || {};
   if (data.type === "CACHE_URLS" && Array.isArray(data.urls)) {
     event.waitUntil(
-      caches.open(STATIC_CACHE).then((cache) =>
-        Promise.allSettled(
+      caches.open(STATIC_CACHE).then((cache) => {
+        const seen = new Set();
+        return Promise.allSettled(
           data.urls
             .filter((u) => typeof u === "string" && u.startsWith("/_next/static/"))
-            .map((u) => cache.match(u).then((hit) => hit || cache.add(u)))
-        )
-      )
+            .map((u) => cacheOne(cache, u, seen))
+        );
+      })
     );
   }
   if (data.type === "BUDGET_ALERT") {
