@@ -13,14 +13,17 @@ function subscribePerm(cb: () => void) {
   permListeners.add(cb);
   // Detecta cambios hechos desde los ajustes del navegador
   let status: PermissionStatus | null = null;
+  let active = true;
   navigator.permissions
     ?.query({ name: "notifications" as PermissionName })
     .then((s) => {
+      if (!active) return;
       status = s;
       s.addEventListener("change", cb);
     })
     .catch(() => {});
   return () => {
+    active = false;
     permListeners.delete(cb);
     status?.removeEventListener("change", cb);
   };
