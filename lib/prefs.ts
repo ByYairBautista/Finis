@@ -1,6 +1,8 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { createPersistedStore } from "./persisted";
+import { PREFS_KEY } from "./theme";
 
 export type ThemePref = "system" | "light" | "dark";
 
@@ -11,7 +13,6 @@ export type Prefs = {
 };
 
 export const THRESHOLDS = [70, 80, 90] as const;
-export const PREFS_KEY = "finis:prefs:v1";
 const DEFAULT_PREFS: Prefs = { theme: "system", threshold: 80 };
 
 const store = createPersistedStore<Prefs>(PREFS_KEY, DEFAULT_PREFS, (raw) => {
@@ -34,15 +35,27 @@ export function setPrefs(patch: Partial<Prefs>) {
 
 export function resolveTheme(pref: ThemePref): "light" | "dark" {
   if (pref !== "system") return pref;
+  if (typeof window === "undefined") return "light";
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
 export function applyTheme(pref: ThemePref) {
   const resolved = resolveTheme(pref);
   document.documentElement.dataset.theme = resolved;
-  const meta = document.querySelector('meta[name="theme-color"]:not([media])');
-  if (meta) meta.setAttribute("content", resolved === "dark" ? "#111413" : "#f3f5f3");
+  const color = resolved === "dark" ? "#111413" : "#f3f5f3";
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute("content", color));
 }
 
-/** Script que corre antes de pintar para evitar el parpadeo de tema */
-export const THEME_BOOT_SCRIPT = `(function(){try{var p=JSON.parse(localStorage.getItem('${PREFS_KEY}')||'{}').theme;var d=p==='dark'||((!p||p==='system')&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}})()`;
+function subscribeSystemTheme(cb: () => void) {
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+export function useSystemDark(): boolean {
+  return useSyncExternalStore(
+    subscribeSystemTheme,
+    () => window.matchMedia("(prefers-color-scheme: dark)").matches,
+    () => false
+  );
+}

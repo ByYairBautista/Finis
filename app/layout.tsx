@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 // Fuentes autoalojadas (no dependen de Google Fonts al compilar ni al usar la app offline)
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
-import { THEME_BOOT_SCRIPT } from "@/lib/prefs";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {

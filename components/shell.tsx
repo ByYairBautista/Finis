@@ -7,7 +7,7 @@ import { ConnectionStatus } from "./connection-status";
 import { InstallButton } from "./install-button";
 import { useActions } from "./app-actions";
 import { Kbd } from "./ui/misc";
-import { getPrefs, setPrefs, resolveTheme, type ThemePref } from "@/lib/prefs";
+import { getPrefs, setPrefs, useSystemDark, type ThemePref } from "@/lib/prefs";
 
 const NAV: { view: View; label: string; Icon: LucideIcon }[] = [
   { view: "resumen", label: "Resumen", Icon: LayoutDashboard },
@@ -28,14 +28,14 @@ function Logo({ className = "" }: { className?: string }) {
   return <img src="/icons/icon-192.png" alt="" width={32} height={32} className={`size-8 rounded-[9px] ${className}`} />;
 }
 
-/** Botón rápido para alternar entre tema claro, oscuro y sistema */
+/** Botón rápido para alternar entre tema claro y oscuro */
 function ThemeToggle() {
   const prefs = getPrefs();
-  const resolved = resolveTheme(prefs.theme);
+  const systemDark = useSystemDark();
+  const resolved: ThemePref = prefs.theme === "system" ? (systemDark ? "dark" : "light") : prefs.theme;
   const icon = resolved === "dark" ? <Sun className="size-5" /> : <Moon className="size-5" />;
   const label = resolved === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
-
-  const next: ThemePref = prefs.theme === "dark" ? "light" : prefs.theme === "light" ? "system" : "dark";
+  const next: ThemePref = resolved === "dark" ? "light" : "dark";
 
   return (
     <button
