@@ -20,7 +20,10 @@ const todayFmt = new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numer
 export function OverviewView({ wallet, threshold }: { wallet: WalletState; threshold: number }) {
   const t = totals(wallet);
   const today = todayFmt.format(new Date());
-  const recent = wallet.movements.slice(0, 6);
+  const recent = useMemo(
+    () => [...wallet.movements].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 6),
+    [wallet.movements]
+  );
   const cats = useMemo(() => expensesByCategory(wallet.movements), [wallet.movements]);
   const series = useMemo(() => expenseSeries(wallet.movements, "todo", new Date(), 14), [wallet.movements]);
 
