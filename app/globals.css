@@ -18,7 +18,7 @@
   /* ---------- Textos (jerarquía) ---------- */
   --ink: #1a1817;
   --ink-2: #5c5754;
-  --ink-3: #8c8783;
+  --ink-3: #6e6966;
 
   /* ---------- Acento principal (salvia sofisticado) ---------- */
   --accent: #4a6f64;
@@ -28,16 +28,16 @@
   --accent-text: #3c5d53;
 
   /* ---------- Estado positivo (ingresos, saldo) ---------- */
-  --pos: #4a7c59;
+  --pos: #3f6b4c;
   --pos-soft: #e9f2ec;
 
   /* ---------- Advertencia / umbral ---------- */
-  --warn: #b47322;
+  --warn: #8f5a18;
   --warn-mark: #c98a2e;
   --warn-soft: #f7efe1;
 
   /* ---------- Peligro / eliminación / exceso ---------- */
-  --danger: #b5545f;
+  --danger: #9b3e49;
   --danger-mark: #c9576a;
   --danger-soft: #f8e9ec;
 
@@ -76,7 +76,7 @@
   /* ---------- Textos (jerarquía) ---------- */
   --ink: #e8edea;
   --ink-2: #adb8b3;
-  --ink-3: #7e8782;
+  --ink-3: #959e99;
 
   /* ---------- Acento principal (salvia más clara para modo oscuro) ---------- */
   --accent: #7aa594;

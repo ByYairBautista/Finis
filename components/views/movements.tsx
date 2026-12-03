@@ -261,6 +261,7 @@ function MovementsTable({ rows }: { rows: Movement[] }) {
   const { openEdit, repeat, remove, lastAddedId } = useActions();
   return (
     <table className="hidden w-full table-fixed text-sm lg:table" data-testid="movement-table">
+      <caption className="sr-only">Movimientos</caption>
       <colgroup>
         <col />
         <col className="w-[210px] xl:w-[240px]" />

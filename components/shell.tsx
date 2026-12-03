@@ -217,7 +217,7 @@ export function PageHeader({
   return (
     <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between md:mb-7">
       <div className="min-w-0">
-        <h1 className="hidden text-[26px] font-semibold tracking-[-0.025em] text-ink md:block">{title}</h1>
+        <h1 className="sr-only text-[26px] font-semibold tracking-[-0.025em] text-ink md:not-sr-only md:block">{title}</h1>
         {description && <p className="text-sm text-ink-3 md:mt-1">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
