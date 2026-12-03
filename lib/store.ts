@@ -29,6 +29,9 @@ export const CATEGORIES: Record<MovementType, string[]> = {
 };
 
 export const DEFAULT_BUDGET = 2000;
+export const MAX_AMOUNT = 10_000_000;
+export const MAX_BUDGET = 100_000_000;
+export const MAX_MOVEMENTS = 20_000;
 const DEFAULT_STATE: WalletState = { budget: DEFAULT_BUDGET, movements: [], alertLevel: 0 };
 
 export function isMovement(m: unknown): m is Movement {
@@ -36,12 +39,21 @@ export function isMovement(m: unknown): m is Movement {
   const x = m as Record<string, unknown>;
   return (
     typeof x.id === "string" &&
+    x.id.length > 0 &&
+    x.id.length <= 100 &&
     typeof x.concept === "string" &&
+    x.concept.trim().length > 0 &&
+    x.concept.length <= 160 &&
     typeof x.amount === "number" &&
     Number.isFinite(x.amount) &&
+    x.amount > 0 &&
+    x.amount <= MAX_AMOUNT &&
     (x.type === "ingreso" || x.type === "gasto") &&
     typeof x.category === "string" &&
-    typeof x.createdAt === "string"
+    x.category.length > 0 &&
+    x.category.length <= 80 &&
+    typeof x.createdAt === "string" &&
+    !Number.isNaN(Date.parse(x.createdAt))
   );
 }
 
@@ -50,9 +62,21 @@ export function parseWallet(raw: unknown): WalletState {
   // Migración: versiones anteriores guardaban el nivel como 80 / 100
   const a = p.alertLevel;
   const lvl: AlertLevel = a === 100 || a === 2 ? 2 : a === 80 || a === 1 ? 1 : 0;
+  const source = Array.isArray(p.movements) ? (p.movements as unknown[]) : [];
+  const movements: Movement[] = [];
+  const ids = new Set<string>();
+  for (const item of source) {
+    if (!isMovement(item) || ids.has(item.id)) continue;
+    ids.add(item.id);
+    movements.push(item);
+    if (movements.length >= MAX_MOVEMENTS) break;
+  }
   return {
-    budget: typeof p.budget === "number" && p.budget > 0 ? p.budget : DEFAULT_BUDGET,
-    movements: Array.isArray(p.movements) ? p.movements.filter(isMovement) : [],
+    budget:
+      typeof p.budget === "number" && Number.isFinite(p.budget) && p.budget > 0 && p.budget <= MAX_BUDGET
+        ? p.budget
+        : DEFAULT_BUDGET,
+    movements,
     alertLevel: lvl,
   };
 }

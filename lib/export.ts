@@ -1,4 +1,4 @@
-import { isMovement, parseWallet, type Movement, type WalletState } from "./store";
+import { MAX_MOVEMENTS, parseWallet, type Movement, type WalletState } from "./store";
 
 function download(filename: string, content: BlobPart, type: string) {
   const blob = new Blob([content], { type });
@@ -14,9 +14,16 @@ function download(filename: string, content: BlobPart, type: string) {
 
 const stamp = () => new Date().toISOString().slice(0, 10);
 
+const CSV_FORMULA = /^\s*[=+\-@]/;
+const CSV_LEADING_CONTROL = /^[\t\r]/;
+const CSV_NUMBER = /^-?\d+(?:\.\d+)?$/;
+
 const csvCell = (v: string | number) => {
-  const s = String(v);
-  return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  let s = String(v);
+  if (typeof v === "string" && (CSV_FORMULA.test(s) || CSV_LEADING_CONTROL.test(s)) && !CSV_NUMBER.test(s)) {
+    s = `'${s}`;
+  }
+  return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
 /** CSV compatible con Excel (BOM UTF-8 para que respete acentos) */
@@ -42,8 +49,13 @@ export function exportBackup(state: WalletState) {
   download(`finis-respaldo-${stamp()}.json`, JSON.stringify(data, null, 2), "application/json");
 }
 
+export type BackupResult = {
+  state: WalletState;
+  skipped: number;
+};
+
 /** Valida un archivo de respaldo; lanza un Error con un mensaje para el usuario */
-export async function readBackup(file: File): Promise<WalletState> {
+export async function readBackup(file: File): Promise<BackupResult> {
   if (file.size > 5_000_000) throw new Error("El archivo es demasiado grande para ser un respaldo de Finis.");
   let data: unknown;
   try {
@@ -56,9 +68,13 @@ export async function readBackup(file: File): Promise<WalletState> {
   if (!raw || !Array.isArray(raw.movements)) {
     throw new Error("No encontramos movimientos en el archivo. Elige un respaldo descargado desde Finis.");
   }
-  const invalid = raw.movements.filter((m) => !isMovement(m)).length;
-  if (invalid === raw.movements.length && invalid > 0) {
+  if (raw.movements.length > MAX_MOVEMENTS) {
+    throw new Error(`El respaldo supera el límite de ${MAX_MOVEMENTS.toLocaleString("es-MX")} movimientos.`);
+  }
+  const state: WalletState = { ...parseWallet(wallet), alertLevel: 0 };
+  const skipped = raw.movements.length - state.movements.length;
+  if (raw.movements.length > 0 && state.movements.length === 0) {
     throw new Error("Los movimientos del archivo no tienen el formato esperado.");
   }
-  return { ...parseWallet(wallet), alertLevel: 0 };
+  return { state, skipped };
 }

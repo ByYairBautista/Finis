@@ -33,21 +33,28 @@ export function SettingsView({ wallet, prefs }: { wallet: WalletState; prefs: Pr
   async function onImport(file: File) {
     setImporting(true);
     try {
-      const data = await readBackup(file);
+      const { state, skipped } = await readBackup(file);
       const ok = await confirm({
         title: "¿Restaurar este respaldo?",
         description: (
           <>
-            Se reemplazarán tus {wallet.movements.length} movimientos actuales por los {data.movements.length} del archivo y el límite pasará a{" "}
-            {money(data.budget)}. Esta acción no se puede deshacer.
+            Se reemplazarán tus {wallet.movements.length} movimientos actuales por los {state.movements.length} del archivo y el límite pasará a{" "}
+            {money(state.budget)}. Esta acción no se puede deshacer.
           </>
         ),
         confirmLabel: "Restaurar respaldo",
         tone: "primary",
       });
       if (!ok) return;
-      replaceAll(data);
-      toast({ variant: "success", title: "Respaldo restaurado", description: `${data.movements.length} movimientos importados.` });
+      replaceAll(state);
+      toast({
+        variant: "success",
+        title: "Respaldo restaurado",
+        description:
+          skipped > 0
+            ? `${state.movements.length} movimientos importados; ${skipped} omitidos por formato inválido o duplicado.`
+            : `${state.movements.length} movimientos importados.`,
+      });
     } catch (err) {
       toast({ variant: "danger", title: "No se pudo restaurar", description: err instanceof Error ? err.message : "Archivo no válido." });
     } finally {
